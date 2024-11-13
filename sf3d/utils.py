@@ -65,6 +65,7 @@ def remove_background(
 
 def resize_foreground(
     image: Image,
+    depth: Image,
     ratio: float,
 ) -> Image:
     image = np.array(image)
@@ -78,12 +79,19 @@ def resize_foreground(
     )
     # crop the foreground
     fg = image[y1:y2, x1:x2]
+    fg_depth = depth[y1:y2, x1:x2]
     # pad to square
     size = max(fg.shape[0], fg.shape[1])
     ph0, pw0 = (size - fg.shape[0]) // 2, (size - fg.shape[1]) // 2
     ph1, pw1 = size - fg.shape[0] - ph0, size - fg.shape[1] - pw0
     new_image = np.pad(
         fg,
+        ((ph0, ph1), (pw0, pw1), (0, 0)),
+        mode="constant",
+        constant_values=((0, 0), (0, 0), (0, 0)),
+    )
+    new_depth = np.pad(
+        fg_depth,
         ((ph0, ph1), (pw0, pw1), (0, 0)),
         mode="constant",
         constant_values=((0, 0), (0, 0), (0, 0)),
@@ -100,5 +108,12 @@ def resize_foreground(
         mode="constant",
         constant_values=((0, 0), (0, 0), (0, 0)),
     )
+    new_depth = np.pad(
+        new_depth,
+        ((ph0, ph1), (pw0, pw1), (0, 0)),
+        mode="constant",
+        constant_values=((0, 0), (0, 0), (0, 0)),
+    )
     new_image = Image.fromarray(new_image, mode="RGBA")
-    return new_image
+    new_depth = Image.fromarray(new_depth[..., 0])
+    return new_image, new_depth
